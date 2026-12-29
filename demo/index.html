@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hear-and-type demo</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 28px; padding: 24px; box-sizing: border-box; background: #101114; color: #f4f4f5; font: 18px/1.5 system-ui, sans-serif; text-align: center; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0; }
+  p { margin: 0; color: #a9abb3; min-height: 1.5em; }
+  #line { font-size: clamp(24px, 6vw, 40px); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px .6em; cursor: text; }
+  .word { display: flex; gap: 5px; }
+  .slot { min-width: .8em; border-bottom: 3px solid #4a4c55; }
+  .current { border-color: #fff; }
+  .right { color: #6ee7b7; border-color: #34d399; }
+  .hinted { color: #fcd34d; }
+  button { font: inherit; color: inherit; background: #26282f; border: 0; border-radius: 99px; padding: 10px 22px; cursor: pointer; }
+  button:hover { background: #343741; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  input { position: absolute; opacity: 0; width: 1px; height: 1px; font-size: 16px; }
+</style>
+<h1>Listen, then type what you hear</h1>
+<div id="line"></div>
+<p id="status" role="status">Press Play, then type.</p>
+<div>
+  <button id="play">Play</button>
+  <button id="hint">Hint</button>
+  <button id="next">Next</button>
+</div>
+<input id="input" aria-label="Type what you heard" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<script type="module">
+  import { Line } from "../src/index.js";
+
+  const LINES = ["Good morning, how are you?", "The train leaves at seven.", "I'd like a cup of tea.", "Could you say that again?"];
+  const $ = (id) => document.getElementById(id);
+  let n = 0;
+  let line = new Line(LINES[n]);
+
+  function draw() {
+    // One group per word, so a word never breaks across two lines.
+    const groups = [document.createElement("span")];
+    for (const s of line.view()) {
+      if (s.given === " ") {
+        groups.push(document.createElement("span"));
+        continue;
+      }
+      const el = document.createElement("span");
+      if (s.given !== null) {
+        el.textContent = s.given;
+      } else {
+        el.textContent = s.typed ?? "\u00a0";
+        el.className = ["slot", s.current && "current", line.isCorrect && "right", s.hinted && "hinted"].filter(Boolean).join(" ");
+      }
+      groups.at(-1).append(el);
+    }
+    for (const g of groups) g.className = "word";
+    $("line").replaceChildren(...groups);
+    if (line.isCorrect) $("status").textContent = line.hints ? `Done, with ${line.hints} hint(s).` : "Perfect!";
+    else if (line.isComplete) $("status").textContent = "Not quite. Fix it, or use a hint.";
+    else if (line.typed.length) $("status").textContent = "";
+  }
+
+  function play() {
+    if (!("speechSynthesis" in window)) return void ($("status").textContent = "This browser can't read text aloud.");
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(line.text);
+    u.lang = "en-US";
+    speechSynthesis.speak(u);
+  }
+
+  $("input").addEventListener("beforeinput", (e) => {
+    e.preventDefault();
+    if (e.inputType === "deleteContentBackward") line.backspace();
+    else if (e.data) line.type(e.data);
+    draw();
+  });
+  $("play").onclick = () => { play(); $("input").focus(); };
+  $("hint").onclick = () => { line.hint(); draw(); $("input").focus(); };
+  $("next").onclick = () => { line = new Line(LINES[++n % LINES.length]); $("status").textContent = "Press Play, then type."; draw(); $("input").focus(); };
+  $("line").onclick = () => $("input").focus();
+  draw();
+</script>
+</html>
