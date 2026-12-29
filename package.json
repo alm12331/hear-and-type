@@ -1,0 +1,16 @@
+{
+  "name": "hear-and-type",
+  "version": "0.1.0",
+  "description": "The logic behind \"listen and type\" language exercises: letter slots, hints, and a word-by-word check of what the learner misheard.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": "./src/index.js",
+  "files": ["src", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test",
+    "demo": "npx serve ."
+  },
+  "keywords": ["language-learning", "dictation", "listening", "typing", "education"],
+  "license": "MIT",
+  "engines": { "node": ">=20" }
+}
